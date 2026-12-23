@@ -6,6 +6,8 @@ local Drone     = require("drone")
 local Passenger = require("passenger")
 local Tuner     = require("tuner")
 local Editor    = require("editor")
+local Lighting  = require("lighting")
+local CRT       = require("crt")
 
 local state = {
     levelFiles = {},
@@ -126,8 +128,15 @@ function love.load()
     fonts.pad   = love.graphics.newFont(14)
 
     Config.load()
+    Lighting.init()
+    CRT.init()
     generateStars()
     loadLevelByIndex(1)
+end
+
+function love.resize(w, h)
+    Lighting.resize(w, h)
+    CRT.resize(w, h)
 end
 
 function love.update(dt)
@@ -261,7 +270,7 @@ local function drawHUD()
     love.graphics.rectangle("fill", 0, sh - 28, sw, 28)
     love.graphics.setColor(0.68, 0.76, 0.86)
     love.graphics.printf(
-        "WASD / Arrows / Space: Fly   |   R: Restart   |   T: Tune Drone   |   E: Level Editor   |   [ / ]: Switch Level",
+        "WASD / IJKL / Arrows / Space: Fly   |   R: Restart   |   T: Tune   |   E: Editor   |   [ / ]: Level",
         10, sh - 21, sw - 20, "center"
     )
 
@@ -298,13 +307,28 @@ local function drawHUD()
 end
 
 function love.draw()
-    drawBackground()
-
-    -- World space
-    love.graphics.push()
     local shakeX = (state.drone.shake > 0) and ((math.random() - 0.5) * state.drone.shake) or 0
     local shakeY = (state.drone.shake > 0) and ((math.random() - 0.5) * state.drone.shake) or 0
-    love.graphics.translate(-math.floor(state.cam.x) + shakeX, -math.floor(state.cam.y) + shakeY)
+    local camX = math.floor(state.cam.x) - shakeX
+    local camY = math.floor(state.cam.y) - shakeY
+
+    -- 1. Build 2D raycasted lightmap (occluded by platforms)
+    Lighting.renderLightmap(
+        state.levelData,
+        not Editor.active and state.drone or nil,
+        camX,
+        camY,
+        Config.values.ambientLight
+    )
+
+    -- 2. Render entire game into CRT scene canvas
+    CRT.beginScene()
+
+    drawBackground()
+
+    -- World space (lit)
+    love.graphics.push()
+    love.graphics.translate(-camX, -camY)
 
     -- Subtle world floor line
     love.graphics.setColor(0.20, 0.26, 0.36, 0.7)
@@ -314,9 +338,7 @@ function love.draw()
 
     drawPlatforms()
 
-    if Editor.active then
-        Editor.drawWorld(state.levelData)
-    else
+    if not Editor.active then
         love.graphics.setFont(fonts.small)
         for _, pax in ipairs(state.passengers) do
             pax:draw()
@@ -326,7 +348,19 @@ function love.draw()
 
     love.graphics.pop()
 
-    -- Screen-space UI
+    -- 3. Multiply lightmap onto the world
+    Lighting.apply()
+
+    -- 4. Emissive lamp fixtures & editor world overlays (stay bright over shadows)
+    love.graphics.push()
+    love.graphics.translate(-camX, -camY)
+    Lighting.drawFixtures(state.levelData)
+    if Editor.active then
+        Editor.drawWorld(state.levelData)
+    end
+    love.graphics.pop()
+
+    -- 5. Screen-space UI
     if Editor.active then
         Editor.drawUI(state.levelData, fonts.small, fonts.ui)
     else
@@ -348,6 +382,9 @@ function love.draw()
         love.graphics.setColor(0.95, 0.98, 1.0, alpha)
         love.graphics.printf(state.toast, tx, 24, tw, "center")
     end
+
+    -- 6. Present through whole-screen CRT shader
+    CRT.endScene(state.time, Config.values.crtStrength)
 end
 
 function love.keypressed(key)

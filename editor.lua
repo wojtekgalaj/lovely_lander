@@ -9,7 +9,8 @@ local Editor = {
     gridSize = 20,
     snap = true,
     selected = nil,      -- selected platform table
-    mode = nil,          -- "move" | "resize" | "create" | "pan" | nil
+    selectedLight = nil, -- selected light table
+    mode = nil,          -- "move" | "resize" | "create" | "moveLight" | "aimLight" | "pan" | nil
     dragOffsetX = 0,
     dragOffsetY = 0,
     createStartX = 0,
@@ -80,12 +81,14 @@ end
 function Editor.enter(levelData)
     Editor.active = true
     Editor.selected = nil
+    Editor.selectedLight = nil
     Editor.mode = nil
 end
 
 function Editor.exit()
     Editor.active = false
     Editor.selected = nil
+    Editor.selectedLight = nil
     Editor.mode = nil
 end
 
@@ -178,6 +181,33 @@ function Editor.mousepressed(mx, my, button, levelData, cam, callbacks)
 
     local wx, wy = screenToWorld(mx, my, cam)
 
+    -- Check aim/radius handle of currently selected light
+    if Editor.selectedLight then
+        local l = Editor.selectedLight
+        local handleDist = math.min(110, (l.radius or 450) * 0.35)
+        local hx = l.x + math.cos(l.angle or 1.571) * handleDist
+        local hy = l.y + math.sin(l.angle or 1.571) * handleDist
+        if (wx - hx) ^ 2 + (wy - hy) ^ 2 <= 14 * 14 then
+            Editor.mode = "aimLight"
+            return true
+        end
+    end
+
+    -- Check if clicking an existing light source
+    if levelData.lights then
+        for i = #levelData.lights, 1, -1 do
+            local l = levelData.lights[i]
+            if (wx - l.x) ^ 2 + (wy - l.y) ^ 2 <= 16 * 16 then
+                Editor.selectedLight = l
+                Editor.selected = nil
+                Editor.mode = "moveLight"
+                Editor.dragOffsetX = wx - l.x
+                Editor.dragOffsetY = wy - l.y
+                return true
+            end
+        end
+    end
+
     -- Check resize handle of currently selected platform
     if Editor.selected then
         local p = Editor.selected
@@ -193,6 +223,7 @@ function Editor.mousepressed(mx, my, button, levelData, cam, callbacks)
         local p = levelData.platforms[i]
         if wx >= p.x and wx <= p.x + p.w and wy >= p.y and wy <= p.y + p.h then
             Editor.selected = p
+            Editor.selectedLight = nil
             Editor.mode = "move"
             Editor.dragOffsetX = wx - p.x
             Editor.dragOffsetY = wy - p.y
@@ -202,6 +233,7 @@ function Editor.mousepressed(mx, my, button, levelData, cam, callbacks)
 
     -- Empty space: start creating a new platform
     Editor.selected = nil
+    Editor.selectedLight = nil
     Editor.mode = "create"
     Editor.createStartX = snapVal(wx)
     Editor.createStartY = snapVal(wy)
@@ -229,6 +261,16 @@ function Editor.mousemoved(mx, my, levelData, cam)
         local p = Editor.selected
         p.w = math.max(40, snapVal(wx - p.x))
         p.h = math.max(20, snapVal(wy - p.y))
+        return true
+    elseif Editor.mode == "moveLight" and Editor.selectedLight then
+        Editor.selectedLight.x = snapVal(wx - Editor.dragOffsetX)
+        Editor.selectedLight.y = snapVal(wy - Editor.dragOffsetY)
+        return true
+    elseif Editor.mode == "aimLight" and Editor.selectedLight then
+        local l = Editor.selectedLight
+        local dx, dy = wx - l.x, wy - l.y
+        l.angle = math.atan2(dy, dx)
+        l.radius = math.max(120, math.min(1200, math.floor(math.sqrt(dx * dx + dy * dy) * 2.85)))
         return true
     elseif Editor.mode == "create" then
         Editor.createCurrentX = snapVal(wx)
@@ -312,6 +354,45 @@ function Editor.keypressed(key, levelData, cam, callbacks)
         return true
     end
 
+    if key == "l" then
+        local mx, my = love.mouse.getPosition()
+        local wx, wy = screenToWorld(mx, my, cam)
+        levelData.lights = levelData.lights or {}
+        local newLight = {
+            x = snapVal(wx),
+            y = snapVal(wy),
+            radius = 520,
+            angle = math.pi * 0.5,
+            spread = 1.0,
+            intensity = 1.05,
+            color = { 1.0, 0.92, 0.76 },
+        }
+        table.insert(levelData.lights, newLight)
+        Editor.selectedLight = newLight
+        Editor.selected = nil
+        callbacks.notify("Added light source (drag dot to aim, -/+ for cone width)")
+        return true
+    end
+
+    if Editor.selectedLight and (key == "-" or key == "=" or key == "+") then
+        local delta = (key == "-") and -0.12 or 0.12
+        Editor.selectedLight.spread = math.max(0.25, math.min(math.pi * 2, (Editor.selectedLight.spread or 1.0) + delta))
+        callbacks.notify(string.format("Light cone spread: %.0f deg", math.deg(Editor.selectedLight.spread)))
+        return true
+    end
+
+    if (key == "backspace" or key == "delete") and Editor.selectedLight then
+        for i, l in ipairs(levelData.lights or {}) do
+            if l == Editor.selectedLight then
+                table.remove(levelData.lights, i)
+                break
+            end
+        end
+        Editor.selectedLight = nil
+        callbacks.notify("Deleted light source")
+        return true
+    end
+
     if (key == "backspace" or key == "delete") and Editor.selected then
         for i, p in ipairs(levelData.platforms) do
             if p == Editor.selected then
@@ -355,6 +436,20 @@ function Editor.drawWorld(levelData)
     love.graphics.line(sx - 20, sy, sx + 20, sy)
     love.graphics.line(sx, sy - 20, sx, sy + 20)
     love.graphics.print("SPAWN", sx - 20, sy - 30)
+
+    -- Selected light highlight & aim handle
+    if Editor.selectedLight then
+        local l = Editor.selectedLight
+        local ang = l.angle or (math.pi * 0.5)
+        local handleDist = math.min(110, (l.radius or 450) * 0.35)
+        local hx = l.x + math.cos(ang) * handleDist
+        local hy = l.y + math.sin(ang) * handleDist
+        love.graphics.setColor(1.0, 0.9, 0.3, 0.95)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", l.x, l.y, 16)
+        love.graphics.line(l.x, l.y, hx, hy)
+        love.graphics.circle("fill", hx, hy, 6)
+    end
 
     -- Selected platform highlight & resize handle
     if Editor.selected then
@@ -467,7 +562,7 @@ function Editor.drawUI(levelData, smallFont, uiFont)
     love.graphics.rectangle("fill", 0, sh - 30, sw, 30)
     love.graphics.setColor(0.78, 0.85, 0.94)
     love.graphics.printf(
-        "Drag empty: New platform  |  Click/Drag: Move  |  Corner: Resize  |  P: Pad/Wall  |  S: Set Spawn  |  Del: Delete  |  Right-Drag: Pan  |  E: Play",
+        "Drag: New/Move  |  P: Pad/Wall  |  L: Add Light (-/+ width)  |  S: Spawn  |  Del: Delete  |  Right-Drag: Pan  |  E: Play",
         10, sh - 22, sw - 20, "center"
     )
 end

@@ -98,9 +98,9 @@ function Drone:update(dt, cfg, levelData, controlsEnabled)
     local left = false
     local right = false
     if controlsEnabled then
-        up    = love.keyboard.isDown("up", "w", "space")
-        left  = love.keyboard.isDown("left", "a")
-        right = love.keyboard.isDown("right", "d")
+        up    = love.keyboard.isDown("up", "w", "i", "space")
+        left  = love.keyboard.isDown("left", "a", "j")
+        right = love.keyboard.isDown("right", "d", "l")
     end
 
     local side = 0

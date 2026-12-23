@@ -20,6 +20,8 @@ Config.defaults = {
     crashSpeed        = 260,   -- Wall/ceiling impact speed that destroys the drone
     passengerWeight   = 0.14,  -- Extra gravity & reduced thrust fraction per passenger
     maxPassengers     = 2,     -- Max passengers carried at once
+    ambientLight      = 0.18,  -- Global ambient light level (0 = pitch black, 1 = full bright)
+    crtStrength       = 0.75,  -- CRT shader intensity (0 = off, 1 = full retro CRT)
 }
 
 -- Slider metadata for the in-game Tuning Panel ([T])
@@ -39,6 +41,8 @@ Config.fields = {
     { key = "crashSpeed",        label = "Wall Crash Speed",    min = 80,   max = 600,  step = 10   },
     { key = "passengerWeight",   label = "Passenger Weight",    min = 0.0,  max = 0.4,  step = 0.02 },
     { key = "maxPassengers",     label = "Max Passengers",      min = 1,    max = 4,    step = 1, integer = true },
+    { key = "ambientLight",      label = "Ambient Light",       min = 0.0,  max = 1.0,  step = 0.02 },
+    { key = "crtStrength",       label = "CRT Shader",          min = 0.0,  max = 1.0,  step = 0.05 },
 }
 
 -- Active live values (initialized from defaults; may be overridden by config_values.lua)

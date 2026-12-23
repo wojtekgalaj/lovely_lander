@@ -21,4 +21,10 @@ return {
         { from = "C", to = "A" },
         { from = "D", to = "B" },
     },
+    lights = {
+        { x = 230,  y = 90,  radius = 740, angle = 1.571, spread = 1.00, intensity = 1.05, color = { 1.00, 0.90, 0.74 } },
+        { x = 800,  y = 60,  radius = 720, angle = 1.571, spread = 1.25, intensity = 1.15, color = { 0.76, 0.90, 1.00 } },
+        { x = 1360, y = 110, radius = 720, angle = 1.640, spread = 1.00, intensity = 1.05, color = { 1.00, 0.84, 0.65 } },
+        { x = 640,  y = 460, radius = 440, angle = 1.571, spread = 1.20, intensity = 0.90, color = { 0.75, 0.98, 0.82 } },
+    },
 }

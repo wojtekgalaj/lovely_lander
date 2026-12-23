@@ -7,9 +7,9 @@ local Tuner = {
     open = false,
     draggingKey = nil,
     panelW = 310,
-    rowH = 33,
-    headerH = 44,
-    footerH = 54,
+    rowH = 30,
+    headerH = 40,
+    footerH = 48,
 }
 
 local function clamp(v, lo, hi)

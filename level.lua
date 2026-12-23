@@ -59,6 +59,7 @@ function Level.load(filename)
     data.spawn = data.spawn or { x = 200, y = 200 }
     data.platforms = data.platforms or {}
     data.passengers = data.passengers or {}
+    data.lights = data.lights or {}
 
     Level.assignPadColors(data)
     return data
@@ -143,6 +144,21 @@ function Level.serialize(data)
         ))
     end
     table.insert(lines, "    },")
+    table.insert(lines, "    lights = {")
+    for _, l in ipairs(data.lights or {}) do
+        local c = l.color or { 1.0, 0.92, 0.78 }
+        table.insert(lines, string.format(
+            "        { x = %d, y = %d, radius = %d, angle = %.3f, spread = %.3f, intensity = %.2f, color = { %.2f, %.2f, %.2f } },",
+            math.floor(l.x + 0.5),
+            math.floor(l.y + 0.5),
+            math.floor((l.radius or 450) + 0.5),
+            l.angle or (math.pi * 0.5),
+            l.spread or 1.1,
+            l.intensity or 1.0,
+            c[1], c[2], c[3]
+        ))
+    end
+    table.insert(lines, "    },")
     table.insert(lines, "}")
     return table.concat(lines, "\n") .. "\n"
 end
@@ -179,6 +195,10 @@ function Level.createBlank(index)
         },
         passengers = {
             { from = "A", to = "B" },
+        },
+        lights = {
+            { x = 220, y = 100, radius = 560, angle = 1.571, spread = 0.95, intensity = 1.0, color = { 1.0, 0.92, 0.78 } },
+            { x = 1040, y = 100, radius = 560, angle = 1.571, spread = 0.95, intensity = 1.0, color = { 1.0, 0.92, 0.78 } },
         },
     }
     Level.assignPadColors(data)
