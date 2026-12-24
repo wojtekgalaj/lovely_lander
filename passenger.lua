@@ -158,18 +158,70 @@ function Passenger:draw()
     if self.state == "waiting" then
         local wave = math.sin(self.wavePhase) * 4
         love.graphics.line(x + 4, y - 13, x + 8, y - 18 + wave)
-
-        -- Destination speech badge above head
-        local label = "-> " .. self.toId
-        local bw, bh = 36, 17
-        local bx, by = x - bw * 0.5, y - 44
-        love.graphics.setColor(0.08, 0.11, 0.16, 0.92 * alpha)
-        love.graphics.rectangle("fill", bx, by, bw, bh, 4, 4)
-        love.graphics.setColor(c[1], c[2], c[3], 0.95 * alpha)
-        love.graphics.setLineWidth(1.5)
-        love.graphics.rectangle("line", bx, by, bw, bh, 4, 4)
-        love.graphics.printf(label, bx, by + 2, bw, "center")
     end
+
+    love.graphics.setLineWidth(1)
+end
+
+-- Well-lit comic-book speech bubble (drawn after lighting pass so it pops in the dark)
+function Passenger:drawBubble(bubbleFont)
+    if self.state ~= "waiting" then
+        return
+    end
+
+    local alpha = self.fade
+    local c = self.destColor
+    local bob = math.sin(self.wavePhase * 0.85) * 1.8
+    local cx = self.x
+    local cy = self.y - 43 + bob
+    local bw, bh = 30, 24
+    local bx, by = cx - bw * 0.5, cy - bh * 0.5
+
+    -- Soft warm outer halo so the bubble reads as well-lit even in deep shadow
+    love.graphics.setBlendMode("add")
+    love.graphics.setColor(1.0, 0.98, 0.90, 0.16 * alpha)
+    love.graphics.ellipse("fill", cx, cy, bw * 0.82, bh * 0.82)
+    love.graphics.setBlendMode("alpha")
+
+    -- Comic drop shadow
+    love.graphics.setColor(0.03, 0.04, 0.07, 0.55 * alpha)
+    love.graphics.rectangle("fill", bx + 2, by + 2, bw, bh, 9, 9)
+
+    -- Speech bubble fill (crisp comic paper cream-white)
+    love.graphics.setColor(0.99, 0.98, 0.93, 0.98 * alpha)
+    love.graphics.rectangle("fill", bx, by, bw, bh, 9, 9)
+
+    -- Comic tail pointing down toward the passenger
+    local tailX1, tailY1 = cx - 4, by + bh - 1
+    local tailX2, tailY2 = cx + 4, by + bh - 1
+    local tipX, tipY = cx - 1, by + bh + 8
+    love.graphics.polygon("fill", tailX1, tailY1, tailX2, tailY2, tipX, tipY)
+
+    -- Bold comic ink outline
+    love.graphics.setColor(0.08, 0.10, 0.14, 0.98 * alpha)
+    love.graphics.setLineWidth(2.2)
+    love.graphics.rectangle("line", bx, by, bw, bh, 9, 9)
+
+    -- Tail outline (and paint over top seam with bubble fill)
+    love.graphics.line(tailX1, tailY1 + 1, tipX, tipY, tailX2, tailY2 + 1)
+    love.graphics.setColor(0.99, 0.98, 0.93, 0.98 * alpha)
+    love.graphics.setLineWidth(2.5)
+    love.graphics.line(tailX1 + 1, tailY1, tailX2 - 1, tailY2)
+
+    -- Subtle colored accent inner ring matching the destination pad
+    love.graphics.setColor(c[1], c[2], c[3], 0.85 * alpha)
+    love.graphics.setLineWidth(1.5)
+    love.graphics.rectangle("line", bx + 2.5, by + 2.5, bw - 5, bh - 5, 7, 7)
+
+    -- Bold destination platform letter
+    love.graphics.setFont(bubbleFont)
+    local fh = bubbleFont:getHeight()
+    local textY = cy - fh * 0.5
+    -- Slight comic ink shadow behind letter for maximum legibility
+    love.graphics.setColor(0.08, 0.10, 0.14, 0.95 * alpha)
+    love.graphics.printf(self.toId, bx + 1, textY + 1, bw, "center")
+    love.graphics.setColor(c[1] * 0.65, c[2] * 0.65, c[3] * 0.65, alpha)
+    love.graphics.printf(self.toId, bx, textY, bw, "center")
 
     love.graphics.setLineWidth(1)
 end

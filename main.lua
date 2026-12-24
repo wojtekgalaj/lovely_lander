@@ -122,10 +122,12 @@ end
 
 function love.load()
     love.graphics.setBackgroundColor(0.06, 0.08, 0.13)
-    fonts.small = love.graphics.newFont(12)
-    fonts.ui    = love.graphics.newFont(15)
-    fonts.big   = love.graphics.newFont(30)
-    fonts.pad   = love.graphics.newFont(14)
+    fonts.small  = love.graphics.newFont(12)
+    fonts.ui     = love.graphics.newFont(15)
+    fonts.big    = love.graphics.newFont(30)
+    fonts.pad    = love.graphics.newFont(14)
+    fonts.bubble = love.graphics.newFont(15)
+    fonts.neon   = love.graphics.newFont(18)
 
     Config.load()
     Lighting.init()
@@ -185,29 +187,14 @@ local function drawPlatforms()
     for _, p in ipairs(state.levelData.platforms) do
         if p.pad then
             local c = p.color or { 0.35, 0.82, 0.96 }
-            -- Platform body
+            -- Platform metal body (lit by world lighting)
             love.graphics.setColor(0.14, 0.18, 0.26)
             love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 4, 4)
 
-            -- Top glowing landing strip
-            love.graphics.setColor(c[1], c[2], c[3], 0.95)
-            love.graphics.rectangle("fill", p.x + 2, p.y, p.w - 4, 5, 2, 2)
-
-            -- Subtle outline
-            love.graphics.setColor(c[1], c[2], c[3], 0.45)
+            -- Subtle base outline
+            love.graphics.setColor(c[1], c[2], c[3], 0.35)
             love.graphics.setLineWidth(1.5)
             love.graphics.rectangle("line", p.x, p.y, p.w, p.h, 4, 4)
-
-            -- Blinking corner beacons
-            local pulse = 0.55 + 0.45 * math.sin(state.time * 4.0)
-            love.graphics.setColor(c[1], c[2], c[3], pulse)
-            love.graphics.circle("fill", p.x + 8, p.y + 3, 3)
-            love.graphics.circle("fill", p.x + p.w - 8, p.y + 3, 3)
-
-            -- Pad ID label centered on platform
-            love.graphics.setFont(fonts.pad)
-            love.graphics.setColor(c[1], c[2], c[3], 0.95)
-            love.graphics.printf("PAD " .. (p.id or "?"), p.x, p.y + math.max(6, (p.h - 16) * 0.5), p.w, "center")
         else
             -- Solid obstacle / wall
             love.graphics.setColor(0.19, 0.22, 0.29)
@@ -215,6 +202,99 @@ local function drawPlatforms()
             love.graphics.setColor(0.36, 0.42, 0.52)
             love.graphics.setLineWidth(1.5)
             love.graphics.rectangle("line", p.x, p.y, p.w, p.h, 3, 3)
+        end
+    end
+    love.graphics.setLineWidth(1)
+end
+
+-- Emissive neon signs & landing strips on pads (drawn after lighting pass)
+local function drawPadNeons()
+    -- Identify active destination pads for passengers currently aboard the drone
+    local targets = {}
+    if not Editor.active and state.drone and state.drone.passengers then
+        for _, pax in ipairs(state.drone.passengers) do
+            if pax.toId then
+                targets[pax.toId] = true
+            end
+        end
+    end
+
+    love.graphics.setFont(fonts.neon)
+    local fh = fonts.neon:getHeight()
+
+    for _, p in ipairs(state.levelData.platforms) do
+        if p.pad then
+            local c = p.color or { 0.35, 0.82, 0.96 }
+            local id = p.id or "?"
+            local isTarget = targets[id] == true
+
+            -- Target pad is brighter and flashes gently; other pads stay calmer & dimmer
+            local power
+            if isTarget then
+                local wave = 0.5 + 0.5 * math.sin(state.time * 4.5)
+                power = 0.72 + 0.38 * wave
+            else
+                power = 0.46
+            end
+
+            -- Glowing top landing strip
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(c[1], c[2], c[3], (isTarget and 0.28 or 0.10) * power)
+            love.graphics.rectangle("fill", p.x - 4, p.y - 4, p.w + 8, 12, 6, 6)
+            love.graphics.setBlendMode("alpha")
+
+            love.graphics.setColor(
+                math.min(1, c[1] * (0.65 + 0.5 * power)),
+                math.min(1, c[2] * (0.65 + 0.5 * power)),
+                math.min(1, c[3] * (0.65 + 0.5 * power)),
+                math.min(1, 0.45 + 0.55 * power)
+            )
+            love.graphics.rectangle("fill", p.x + 2, p.y, p.w - 4, 4, 2, 2)
+
+            -- Corner beacons
+            love.graphics.setColor(c[1], c[2], c[3], math.min(1, 0.4 + 0.6 * power))
+            love.graphics.circle("fill", p.x + 8, p.y + 2, isTarget and 3.5 or 2.5)
+            love.graphics.circle("fill", p.x + p.w - 8, p.y + 2, isTarget and 3.5 or 2.5)
+
+            -- Mounted neon letter sign centered on the platform
+            local sw, sh = 38, 28
+            local sx = p.x + (p.w - sw) * 0.5
+            local sy = p.y + p.h - 2
+
+            -- Dark backing plate for the neon sign
+            love.graphics.setColor(0.05, 0.07, 0.11, 0.92)
+            love.graphics.rectangle("fill", sx, sy, sw, sh, 6, 6)
+
+            -- Multi-layer additive neon bloom
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(c[1], c[2], c[3], (isTarget and 0.24 or 0.09) * power)
+            love.graphics.rectangle("fill", sx - 12, sy - 10, sw + 24, sh + 20, 14, 14)
+
+            love.graphics.setColor(c[1], c[2], c[3], (isTarget and 0.42 or 0.16) * power)
+            love.graphics.setLineWidth(isTarget and 5 or 3.5)
+            love.graphics.rectangle("line", sx, sy, sw, sh, 6, 6)
+
+            -- Glowing letter halo
+            local textY = sy + (sh - fh) * 0.5
+            love.graphics.setColor(c[1], c[2], c[3], (isTarget and 0.65 or 0.28) * power)
+            love.graphics.printf(id, sx - 1, textY, sw, "center")
+            love.graphics.printf(id, sx + 1, textY, sw, "center")
+            love.graphics.printf(id, sx, textY - 1, sw, "center")
+            love.graphics.printf(id, sx, textY + 1, sw, "center")
+            love.graphics.setBlendMode("alpha")
+
+            -- Crisp neon tube border
+            local coreMix = isTarget and (0.45 * power) or 0.12
+            local cr = c[1] + (1 - c[1]) * coreMix
+            local cg = c[2] + (1 - c[2]) * coreMix
+            local cb = c[3] + (1 - c[3]) * coreMix
+            love.graphics.setColor(cr, cg, cb, math.min(1, 0.45 + 0.55 * power))
+            love.graphics.setLineWidth(isTarget and 2.2 or 1.6)
+            love.graphics.rectangle("line", sx, sy, sw, sh, 6, 6)
+
+            -- Bright neon letter core
+            love.graphics.setColor(cr, cg, cb, math.min(1, 0.55 + 0.45 * power))
+            love.graphics.printf(id, sx, textY, sw, "center")
         end
     end
     love.graphics.setLineWidth(1)
@@ -351,12 +431,17 @@ function love.draw()
     -- 3. Multiply lightmap onto the world
     Lighting.apply()
 
-    -- 4. Emissive lamp fixtures & editor world overlays (stay bright over shadows)
+    -- 4. Emissive lamp fixtures, pad neon signs, passenger speech bubbles & editor overlays
     love.graphics.push()
     love.graphics.translate(-camX, -camY)
+    drawPadNeons()
     Lighting.drawFixtures(state.levelData)
     if Editor.active then
         Editor.drawWorld(state.levelData)
+    else
+        for _, pax in ipairs(state.passengers) do
+            pax:drawBubble(fonts.bubble)
+        end
     end
     love.graphics.pop()
 
