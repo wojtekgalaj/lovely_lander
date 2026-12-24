@@ -1,7 +1,7 @@
 -- Live in-game Drone Handling Tuner ([T] to toggle).
 -- Allows tweaking every variable in Config.fields while flying.
 
-local Config = require("config")
+local Config = require("src.config")
 
 local Tuner = {
     open = false,

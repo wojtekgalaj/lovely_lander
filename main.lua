@@ -1,13 +1,13 @@
 -- Lander — Passenger Drone Side-Platformer (LÖVE 11.5)
 
-local Config    = require("config")
-local Level     = require("level")
-local Drone     = require("drone")
-local Passenger = require("passenger")
-local Tuner     = require("tuner")
-local Editor    = require("editor")
-local Lighting  = require("lighting")
-local CRT       = require("crt")
+local Config    = require("src.config")
+local Level     = require("src.level")
+local Drone     = require("src.drone")
+local Passenger = require("src.passenger")
+local Tuner     = require("src.tuner")
+local Editor    = require("src.editor")
+local Lighting  = require("src.lighting")
+local CRT       = require("src.crt")
 
 local state = {
     levelFiles = {},

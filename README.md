@@ -47,5 +47,5 @@ love .
 
 ## Tuning & Level Design
 
-- **Live Tuner (`T`):** Adjust drone physics (`gravity`, `thrust`, `sideThrust`, drag, tilt, safe landing speeds, passenger weight), `Ambient Light`, and `CRT Shader` strength while flying. Click **Save Tuning** to persist changes to `drone_tuning.lua`, or edit defaults in `config.lua`.
+- **Live Tuner (`T`):** Adjust drone physics (`gravity`, `thrust`, `sideThrust`, drag, tilt, safe landing speeds, passenger weight), `Ambient Light`, and `CRT Shader` strength while flying. Click **Save Tuning** to persist changes to `drone_tuning.lua`, or edit defaults in `src/config.lua`.
 - **Level Editor (`E`):** Drag on empty space to create platforms/walls, click & drag to move, drag the bottom-right corner to resize, `P` to toggle Pad/Wall, `L` to add a light source (`-`/`=` for cone width, drag the dot to aim), `S` to move spawn, `N` to add passenger routes, and `Cmd+S`/`Ctrl+S` to save back to `levels/levelN.lua`.

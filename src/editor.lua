@@ -2,7 +2,7 @@
 -- Create, move, resize platforms & landing pads, set spawn, edit passenger routes,
 -- and save directly to levels/<filename>.lua.
 
-local Level = require("level")
+local Level = require("src.level")
 
 local Editor = {
     active = false,

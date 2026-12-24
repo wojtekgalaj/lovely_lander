@@ -1,6 +1,6 @@
 -- Passenger state machine: waiting -> boarding -> riding -> exiting -> delivered.
 
-local Level = require("level")
+local Level = require("src.level")
 
 local Passenger = {}
 Passenger.__index = Passenger
